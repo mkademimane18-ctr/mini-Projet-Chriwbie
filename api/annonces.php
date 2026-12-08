@@ -6,10 +6,11 @@ try {
     require_once __DIR__ . '/../config/db.php';
 
     $stmt = $pdo->query(
-        "SELECT id, titre, description, prix, ville, categorie, photo, date_creation
-         FROM annonces
-         ORDER BY date_creation DESC"
-    );
+    "SELECT id, titre, description, prix, ville, categorie, photo, date_creation
+     FROM annonces
+     WHERE statut = 'Active'
+     ORDER BY date_creation DESC"
+);
 
     echo json_encode(
         $stmt->fetchAll(),

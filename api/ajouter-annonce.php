@@ -89,10 +89,11 @@ try {
     $announcerId = (int) $announcerRows[0];
 
     $sql = "INSERT INTO annonces
-            (titre, description, prix, ville, categorie, photo, annonceur_id)
-            VALUES (:titre, :description, :prix, :ville, :categorie, :photo, :annonceur_id)";
+        (titre, description, prix, ville, categorie, photo, annonceur_id, statut)
+        VALUES (:titre, :description, :prix, :ville, :categorie, :photo, :annonceur_id, :statut)";
     $stmt = $pdo->prepare($sql);
     $stmt->execute([
+        'statut' => 'En attente',
         'titre' => $titre,
         'description' => $description,
         'prix' => $prix !== null && $prix !== '' ? $prix : null,

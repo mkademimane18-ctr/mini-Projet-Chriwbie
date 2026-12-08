@@ -47,7 +47,15 @@
     favs: loadFavs(),
     form: { category: 'Maison', title: '', price: '', city: '', description: '' },
     photos: [], messages: [], draft: '', busy: false, error: '',
-    saved: false, savedPhoto: '', adminError: false, authError: '', user: null, authBusy: false, authLoading: false
+    saved: false, savedPhoto: '',
+    adminError: false, authError: '',
+    user: null, authBusy: false, authLoading: false,
+    adminAuthenticated: false,
+    adminChecking: false,
+    adminLoading: false,
+    adminAnnouncements: [],
+    adminMessage: '',
+    adminModerating: false
   };
 
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -77,14 +85,23 @@
       <button type="button" data-go="/search/filters" aria-label="Filtres">☷</button>
     </form>`;
 
-  function goto(path) {
+    function goto(path) {
     path = pathOf(path);
     state.authError = '';
-    if (location.hash !== '#' + path) location.hash = path;
-    else { state.path = path; render(); }
+
+    if (path === '/admin' && !state.adminAuthenticated) {
+      path = '/admin/access';
+    }
+
+    if (location.hash !== '#' + path) {
+      location.hash = path;
+    } else {
+      state.path = path;
+      render();
+    }
+
     window.scrollTo(0, 0);
   }
-
   function card(item) {
     const id = String(item.id);
     const favorite = state.favs.includes(id);
@@ -286,12 +303,183 @@
       ${role === 'membre' && register ? btn('J’ai déjà un compte', '/account/member', 'inline-link') : ''}
       ${btn('‹ Changer le type de connexion', '/account/login', 'inline-link auth-back')}</main>`;
   }
-  function admin() {
-    const name = state.user && state.user.nom ? state.user.nom : 'Administrateur';
-    return `<main class="page admin-page"><div class="admin-heading"><div class="admin-kicker">ESPACE ADMINISTRATEUR</div><h1>Bienvenue, ${esc(name)}</h1><p>Bienvenue dans l’espace de gestion des annonces CHRIWBIE.</p></div>
-      <div class="callout"><b>Votre espace administrateur</b><p>Vous pouvez accéder à la gestion des annonces depuis cet espace.</p></div>
-      <div class="menu-list"><button data-go="/admin/moderation"><i>▤</i><b>Gérer les annonces</b><span>›</span></button><button data-logout><i>↪</i><b>Se déconnecter</b><span>›</span></button></div></main>`;
+
+  async function loadAdminAnnouncements() {
+    state.adminLoading = true;
+    render();
+
+    try {
+      const response = await fetch('/api/admin-moderation.php', {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' }
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || 'Impossible de charger les annonces.');
+      }
+
+      state.adminAnnouncements = data.annonces;
+    } catch (error) {
+      state.adminMessage = error.message;
+    } finally {
+      state.adminLoading = false;
+      render();
+    }
   }
+
+  async function moderateAnnouncement(id, action) {
+    if (state.adminModerating) return;
+
+    state.adminModerating = true;
+    state.adminMessage = '';
+    render();
+
+    try {
+      const response = await fetch('/api/admin-moderation.php', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({ id: Number(id), action })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || 'Une erreur est survenue.');
+      }
+
+      state.adminMessage = data.message;
+      await loadAdminAnnouncements();
+    } catch (error) {
+      state.adminMessage = error.message;
+    } finally {
+      state.adminModerating = false;
+      render();
+    }
+  }
+
+  function admin() {
+    const annonces = state.adminAnnouncements;
+
+    return `<main class="page admin-page">
+      <div class="admin-heading">
+        <div class="admin-kicker">ESPACE ADMINISTRATEUR</div>
+        <h1>Modération des annonces</h1>
+        <p>Consulte les annonces en attente et décide de leur publication.</p>
+      </div>
+
+      <button type="button" data-logout>Se déconnecter</button>
+
+      ${state.adminMessage
+        ? `<p role="status">${esc(state.adminMessage)}</p>`
+        : ''}
+
+      <h2>Annonces en attente (${annonces.length})</h2>
+
+      ${state.adminLoading
+        ? '<p>Chargement des annonces...</p>'
+        : annonces.length === 0
+          ? '<p class="quiet">Aucune annonce en attente.</p>'
+          : `<div class="admin-list">
+            ${annonces.map(item => `
+              <article class="admin-announcement">
+                <h3>${esc(item.titre)}</h3>
+                <p>${esc(item.description)}</p>
+                <p><strong>Prix :</strong> ${money(item.prix)}</p>
+                <p><strong>Ville :</strong> ${esc(item.ville)}</p>
+                <p><strong>Catégorie :</strong> ${esc(item.categorie)}</p>
+
+                <button type="button"
+                  data-admin-action="approve"
+                  data-announcement-id="${esc(item.id)}"
+                  ${state.adminModerating ? 'disabled' : ''}>
+                  Accepter
+                </button>
+
+                <button type="button"
+                  data-admin-action="reject"
+                  data-announcement-id="${esc(item.id)}"
+                  ${state.adminModerating ? 'disabled' : ''}>
+                  Refuser
+                </button>
+              </article>
+            `).join('')}
+          </div>`
+      }
+    </main>`;
+  }
+
+  async function checkAdminSession() {
+    if (state.adminChecking) return;
+
+    state.adminChecking = true;
+
+    try {
+      const response = await fetch('/api/admin-check.php', {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' }
+      });
+
+      const data = await response.json();
+
+      state.adminAuthenticated = response.ok && data.authenticated === true;
+
+      if (state.adminAuthenticated) {
+        state.path = '/admin';
+        await loadAdminAnnouncements();
+      } else {
+        state.path = '/admin/access';
+        if (location.hash !== '#/admin/access') {
+          location.hash = '/admin/access';
+        }
+        render();
+      }
+    } catch (error) {
+      state.adminAuthenticated = false;
+      state.adminMessage = 'Impossible de vérifier la session.';
+      state.path = '/admin/access';
+      render();
+    } finally {
+      state.adminChecking = false;
+    }
+  }
+
+  function adminAccess() {
+    return `<main class="page account-page">
+      <h2>Connexion administrateur</h2>
+      <p class="quiet">Connectez-vous pour gérer les annonces en attente.</p>
+
+      <form id="admin-access-form">
+        <label>E-mail
+          <input type="email" name="email" required>
+        </label>
+
+        <label>Mot de passe
+          <input type="password" name="password" required>
+        </label>
+
+        ${state.adminError
+          ? '<p class="admin-access-error" role="alert">Identifiants incorrects ou erreur de connexion.</p>'
+          : ''}
+
+        <button class="primary full" type="submit" ${state.adminLoading ? 'disabled' : ''}>
+          ${state.adminLoading ? 'Connexion...' : 'Se connecter'}
+        </button>
+      </form>
+
+      ${btn('Retour', '/')}
+    </main>`;
+  }
+
+  
+
 
   function publish() {
     const step = state.path.split('/').pop();
@@ -512,44 +700,139 @@
   app.addEventListener('click', async event => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
-    let element = target.closest('[data-fav]');
+
+    let element = target.closest('[data-admin-action]');
     if (element) {
-      event.preventDefault(); event.stopPropagation();
+      event.preventDefault();
+      event.stopPropagation();
+      moderateAnnouncement(
+        element.dataset.announcementId,
+        element.dataset.adminAction
+      );
+      return;
+    }
+
+    element = target.closest('[data-fav]');
+    if (element) {
+      event.preventDefault();
+      event.stopPropagation();
       const id = String(element.dataset.fav);
-      state.favs = state.favs.includes(id) ? state.favs.filter(value => value !== id) : [...state.favs, id];
-      try { localStorage.setItem('chriwbiefavs', JSON.stringify(state.favs)); } catch (_) { /* optional storage */ }
-      render(); return;
+      state.favs = state.favs.includes(id)
+        ? state.favs.filter(value => value !== id)
+        : [...state.favs, id];
+      try {
+        localStorage.setItem('chriwbiefavs', JSON.stringify(state.favs));
+      } catch (_) {}
+      render();
+      return;
     }
+
     element = target.closest('[data-go]');
-    if (element) { event.preventDefault(); goto(element.dataset.go); return; }
+    if (element) {
+      event.preventDefault();
+      goto(element.dataset.go);
+      return;
+    }
+
     element = target.closest('[data-category]');
-    if (element) { state.query = element.dataset.category; state.search = ''; goto('/search'); return; }
+    if (element) {
+      state.query = element.dataset.category;
+      state.search = '';
+      goto('/search');
+      return;
+    }
+
     element = target.closest('[data-publish-category]');
-    if (element) { state.form.category = element.dataset.publishCategory; goto('/publish/details'); return; }
+    if (element) {
+      state.form.category = element.dataset.publishCategory;
+      goto('/publish/details');
+      return;
+    }
+
     element = target.closest('[data-sort]');
-    if (element) { state.sort = element.dataset.sort; goto('/search'); return; }
-    if (target.closest('[data-retry]')) { load(); return; }
+    if (element) {
+      state.sort = element.dataset.sort;
+      goto('/search');
+      return;
+    }
+
+    if (target.closest('[data-retry]')) {
+      load();
+      return;
+    }
+
     if (target.closest('[data-clear-search]')) {
-      state.query = ''; state.search = ''; state.filters = { category: '', city: '', min: '', max: '', date: '' };
-      goto('/search'); return;
+      state.query = '';
+      state.search = '';
+      state.filters = { category: '', city: '', min: '', max: '', date: '' };
+      goto('/search');
+      return;
     }
+
     if (target.closest('[data-reset]')) {
-      state.filters = { category: '', city: '', min: '', max: '', date: '' }; goto('/search'); return;
+      state.filters = { category: '', city: '', min: '', max: '', date: '' };
+      goto('/search');
+      return;
     }
-    if (target.closest('[data-apply]')) { goto('/search'); return; }
+
+    if (target.closest('[data-apply]')) {
+      goto('/search');
+      return;
+    }
+
     element = target.closest('[data-remove-photo]');
-    if (element) { const [removed] = state.photos.splice(Number(element.dataset.removePhoto), 1); if (removed) URL.revokeObjectURL(removed.preview); render(); return; }
+    if (element) {
+      const [removed] = state.photos.splice(Number(element.dataset.removePhoto), 1);
+      if (removed) URL.revokeObjectURL(removed.preview);
+      render();
+      return;
+    }
+
     element = target.closest('[data-next]');
     if (element) {
-      if (state.path === '/publish/details' && !state.form.title.trim()) { state.error = 'Le titre est obligatoire.'; render(); return; }
-      state.error = ''; goto(element.dataset.next); return;
+      if (state.path === '/publish/details' && !state.form.title.trim()) {
+        state.error = 'Le titre est obligatoire.';
+        render();
+        return;
+      }
+      state.error = '';
+      goto(element.dataset.next);
+      return;
     }
-    if (target.closest('[data-submit]')) { submit(); return; }
+
+    if (target.closest('[data-submit]')) {
+      submit();
+      return;
+    }
+
+    if (target.closest('[data-dismiss]') && target === target.closest('[data-dismiss]')) {
+      goto('/search');
+    }
+
     if (target.closest('[data-logout]')) {
-      state.user = null; goto('/'); return;
+      if (state.adminAuthenticated) {
+        try {
+          await fetch('/api/admin-logout.php', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' }
+          });
+        } catch (error) {
+          console.error('Erreur de déconnexion admin:', error);
+        }
+
+        state.adminAuthenticated = false;
+        state.adminAnnouncements = [];
+        state.adminMessage = '';
+      } else {
+        state.user = null;
+      }
+
+      goto('/');
+      return;
     }
-    if (target.closest('[data-dismiss]') && target === target.closest('[data-dismiss]')) goto('/search');
   });
+
 
   app.addEventListener('input', event => {
     const target = event.target;
@@ -569,17 +852,26 @@
       render();
     }
   });
-
   app.addEventListener('submit', async event => {
     const form = event.target;
     if (!(form instanceof HTMLFormElement)) return;
+
     if (form.id === 'search-form') {
-      event.preventDefault(); state.query = state.search.trim(); goto('/search');
+      event.preventDefault();
+      state.query = state.search.trim();
+      goto('/search');
+
     } else if (form.id === 'message-form') {
-      event.preventDefault(); if (state.draft.trim()) state.messages.push(state.draft.trim());
-      state.draft = ''; render();
+      event.preventDefault();
+      if (state.draft.trim()) {
+        state.messages.push(state.draft.trim());
+      }
+      state.draft = '';
+      render();
+
     } else if (form.id === 'account-form') {
       event.preventDefault();
+
       if (state.authBusy) return;
       const data = new FormData(form);
       const role = form.dataset.role || 'membre';
@@ -604,14 +896,77 @@
         return;
       }
       render();
+
+
+    } else if (form.id === 'admin-access-form') {
+      event.preventDefault();
+
+      if (state.adminLoading) return;
+
+      const email = form.querySelector('[type="email"]').value.trim().toLowerCase();
+      const password = form.querySelector('[type="password"]').value;
+
+      state.adminLoading = true;
+      state.adminError = false;
+      render();
+
+      (async () => {
+        try {
+          const response = await fetch('/api/admin-login.php', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json'
+            },
+            body: JSON.stringify({ email, password })
+          });
+
+          const data = await response.json();
+
+          if (!response.ok || data.success !== true) {
+            throw new Error(data.error || 'Connexion refusée.');
+          }
+
+          state.adminAuthenticated = true;
+          state.adminError = false;
+          state.adminLoading = false;
+          state.adminMessage = '';
+          state.path = '/admin';
+
+          if (location.hash !== '#/admin') {
+            location.hash = '/admin';
+          }
+
+          await loadAdminAnnouncements();
+
+        } catch (error) {
+          state.adminAuthenticated = false;
+          state.adminError = true;
+          state.adminLoading = false;
+          render();
+        }
+      })();
     }
   });
 
+  
   window.addEventListener('hashchange', () => {
-    state.path = pathOf(location.hash.slice(1) || '/');
+    const path = pathOf(location.hash.slice(1) || '/');
+
+    if (path === '/admin' && !state.adminAuthenticated) {
+      checkAdminSession();
+      return;
+    }
+
+    state.path = path;
     render();
   });
 
-  render();
-  load();
+render();
+load();
+
+if (state.path === '/admin') {
+  checkAdminSession();
+}
 })();
