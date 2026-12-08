@@ -42,3 +42,249 @@
  .account-page{max-width:540px;margin:0 auto}
  .role-card{padding:21px}
 }
+
+
+/* ==================================
+   ADMIN - MODERATION DES ANNONCES
+================================== */
+
+.admin-page {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 25px 0;
+}
+
+.admin-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.admin-announcement {
+    min-width: 0;
+    padding: 18px;
+    background: #fff;
+    border: 1px solid #eee0d3;
+    border-radius: 18px;
+    box-shadow: 0 5px 18px rgba(70, 42, 25, .06);
+}
+
+.admin-announcement h3 {
+    margin: 12px 0 8px;
+    color: #40271d;
+    font-size: 17px;
+    line-height: 1.4;
+}
+
+.admin-announcement p {
+    margin: 8px 0;
+    color: #806b5e;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.admin-announcement p strong {
+    color: #70442f;
+}
+
+.admin-announcement-image {
+    display: block;
+    width: 100%;
+    height: 210px;
+    object-fit: cover !important;
+    border-radius: 13px;
+    background: #f5e9dc;
+}
+
+.admin-announcement button {
+    min-height: 42px;
+    padding: 0 18px;
+    margin: 12px 8px 0 0;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.admin-announcement button[data-admin-action="approve"] {
+    background: #70442f;
+    color: white;
+}
+
+.admin-announcement button[data-admin-action="reject"] {
+    background: #f5e9dc;
+    color: #70442f;
+    border: 1px solid #e5d3c4;
+}
+
+.admin-announcement button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.admin-page > button[data-logout] {
+    padding: 11px 17px;
+    margin-bottom: 20px;
+    border-radius: 11px;
+    background: #f5e9dc;
+    color: #70442f;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.admin-page > h2 {
+    margin: 20px 0;
+    color: #40271d;
+    font-size: 20px;
+}
+
+@media (max-width: 700px) {
+    .admin-list {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .admin-announcement {
+        padding: 14px;
+    }
+
+    .admin-announcement-image {
+        height: 190px;
+    }
+
+    .admin-heading h1 {
+        font-size: 29px;
+    }
+}
+
+
+/* Admin announcement card - matching annonce.js */
+
+.admin-announcement {
+    display: flex;
+    gap: 18px;
+    align-items: stretch;
+    padding: 16px;
+}
+
+.admin-announcement-photo {
+    width: 210px;
+    min-width: 210px;
+    height: 220px;
+    overflow: hidden;
+    border-radius: 14px;
+    background: #f5e9dc;
+}
+
+.admin-announcement-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover !important;
+}
+
+.admin-announcement-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.admin-pending {
+    display: inline-block;
+    padding: 7px 12px;
+    border-radius: 20px;
+    background: #fbefe3;
+    color: #9d6543;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.admin-announcement-content h3 {
+    margin: 12px 0 7px;
+    font-size: 19px;
+}
+
+.admin-description {
+    color: #806b5e;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.admin-info {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 18px;
+    width: 100%;
+    margin-top: 8px;
+}
+
+.admin-info p {
+    margin: 5px 0;
+    font-size: 12px;
+}
+
+.admin-announcement-actions {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    margin-top: auto;
+    padding-top: 15px;
+}
+
+.admin-announcement-actions button {
+    flex: 1;
+    min-height: 42px;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.admin-announcement-actions .admin-approve {
+    background: #70442f;
+    color: white;
+}
+
+.admin-announcement-actions .admin-reject {
+    background: #f5e9dc;
+    color: #70442f;
+    border: 1px solid #e5d3c4;
+}
+
+.admin-message {
+    padding: 12px 15px;
+    margin: 12px 0;
+    border-radius: 11px;
+    background: #f5e9dc;
+    color: #70442f;
+    font-size: 13px;
+}
+
+@media (max-width: 700px) {
+    .admin-announcement {
+        flex-direction: column;
+        gap: 13px;
+    }
+
+    .admin-announcement-photo {
+        width: 100%;
+        min-width: 0;
+        height: 210px;
+    }
+
+    .admin-announcement-content {
+        width: 100%;
+    }
+
+    .admin-announcement-content h3 {
+        font-size: 17px;
+    }
+
+    .admin-announcement-actions {
+        margin-top: 10px;
+    }
+}

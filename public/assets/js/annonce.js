@@ -373,44 +373,64 @@
     return `<main class="page admin-page">
       <div class="admin-heading">
         <div class="admin-kicker">ESPACE ADMINISTRATEUR</div>
-        <h1>Modération des annonces</h1>
-        <p>Consulte les annonces en attente et décide de leur publication.</p>
+        <h1>Mod&eacute;ration des annonces</h1>
+        <p>Consulte les annonces en attente et d&eacute;cide de leur publication.</p>
       </div>
 
-      <button type="button" data-logout>Se déconnecter</button>
+      <div class="admin-toolbar">
+        <div>
+          <span class="admin-kicker">GESTION DES ANNONCES</span>
+          <h2>Annonces en attente <span>(${annonces.length})</span></h2>
+        </div>
+        <button type="button" class="admin-logout" data-logout>
+          Se d&eacute;connecter
+        </button>
+      </div>
 
       ${state.adminMessage
-        ? `<p role="status">${esc(state.adminMessage)}</p>`
+        ? `<p class="admin-message" role="status">${esc(state.adminMessage)}</p>`
         : ''}
 
-      <h2>Annonces en attente (${annonces.length})</h2>
-
       ${state.adminLoading
-        ? '<p>Chargement des annonces...</p>'
+        ? '<p class="admin-empty">Chargement des annonces...</p>'
         : annonces.length === 0
-          ? '<p class="quiet">Aucune annonce en attente.</p>'
+          ? '<p class="admin-empty">Aucune annonce en attente.</p>'
           : `<div class="admin-list">
             ${annonces.map(item => `
               <article class="admin-announcement">
-                <h3>${esc(item.titre)}</h3>
-                <p>${esc(item.description)}</p>
-                <p><strong>Prix :</strong> ${money(item.prix)}</p>
-                <p><strong>Ville :</strong> ${esc(item.ville)}</p>
-                <p><strong>Catégorie :</strong> ${esc(item.categorie)}</p>
+                <div class="admin-announcement-photo">
+                  ${photo(item.photo, item.titre || 'Photo annonce', 'admin-announcement-image')}
+                </div>
 
-                <button type="button"
-                  data-admin-action="approve"
-                  data-announcement-id="${esc(item.id)}"
-                  ${state.adminModerating ? 'disabled' : ''}>
-                  Accepter
-                </button>
+                <div class="admin-announcement-content">
+                  <span class="admin-pending">En attente de validation</span>
+                  <h3>${esc(item.titre)}</h3>
+                  <p class="admin-description">${esc(item.description)}</p>
 
-                <button type="button"
-                  data-admin-action="reject"
-                  data-announcement-id="${esc(item.id)}"
-                  ${state.adminModerating ? 'disabled' : ''}>
-                  Refuser
-                </button>
+                  <div class="admin-info">
+                    <p><strong>Prix :</strong> ${money(item.prix)}</p>
+                    <p><strong>Ville :</strong> ${esc(item.ville)}</p>
+                    <p><strong>Cat&eacute;gorie :</strong> ${esc(item.categorie)}</p>
+                  </div>
+
+                  <div class="admin-announcement-actions">
+                    <button type="button"
+                      class="admin-approve"
+                      data-admin-action="approve"
+                      data-announcement-id="${esc(item.id)}"
+                      ${state.adminModerating ? 'disabled' : ''}>
+                      Accepter
+                    </button>
+
+                    <button type="button"
+                      class="admin-reject"
+                      data-admin-action="reject"
+                      data-announcement-id="${esc(item.id)}"
+                      ${state.adminModerating ? 'disabled' : ''}>
+                      Refuser
+                    </button>
+                  </div>
+                </div>
               </article>
             `).join('')}
           </div>`
