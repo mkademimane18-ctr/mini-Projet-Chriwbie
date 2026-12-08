@@ -87,6 +87,9 @@
 
     function goto(path) {
     path = pathOf(path);
+    if (path === '/account/admin') {
+  path = '/admin/access';
+}
     state.authError = '';
 
     if (path === '/admin' && !state.adminAuthenticated) {
@@ -544,7 +547,13 @@
     if (path === '/settings') return simplePage('Paramètres', 'Aucun compte utilisateur n’est connecté.');
     if (path.startsWith('/publish/')) return publish();
     if (path.startsWith('/onboarding')) return onboarding();
-    if (path === '/account/login' || path === '/account/member' || path === '/account/admin') return account(false);
+    if (path === '/account/admin') {
+  return adminAccess();
+}
+
+if (path === '/account/login' || path === '/account/member') {
+  return account(false);
+}
     if (path === '/account/register') return account(true);
     if (path === '/admin') return admin();
     if (path === '/admin/access') return adminAccess();
@@ -951,9 +960,17 @@
   });
 
   
+ 
   window.addEventListener('hashchange', () => {
     const path = pathOf(location.hash.slice(1) || '/');
 
+    // Redirection de l'ancien accès administrateur
+    if (path === '/account/admin') {
+      location.hash = '/admin/access';
+      return;
+    }
+
+    // Vérification de la session administrateur
     if (path === '/admin' && !state.adminAuthenticated) {
       checkAdminSession();
       return;
@@ -962,6 +979,7 @@
     state.path = path;
     render();
   });
+
 
 render();
 load();
