@@ -1,3 +1,4 @@
+
 <?php
 
 header('Content-Type: application/json; charset=utf-8');
@@ -79,10 +80,62 @@ try {
             exit;
         }
 
+        // Si l'annonce est acceptée, l'enregistrer dans MongoDB.
+        if ($action === 'approve') {
+
+            // Charger la connexion MongoDB.
+            require_once __DIR__ . '/../config/mongodb.php';
+
+            // Récupérer l'annonce et les informations du vendeur.
+            $stmt = $pdo->prepare("
+                SELECT
+                    a.id AS annonce_id,
+                    a.titre,
+                    a.categorie,
+                    a.ville,
+                    a.prix,
+                    CONCAT(ann.prenom, ' ', ann.nom) AS vendeur,
+                    a.date_creation
+                FROM annonces a
+                LEFT JOIN annonceurs ann
+                    ON a.annonceur_id = ann.id
+                WHERE a.id = :id
+                LIMIT 1
+            ");
+
+            $stmt->execute(['id' => $id]);
+            $annonce = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$annonce) {
+                throw new RuntimeException("Annonce introuvable.");
+            }
+
+            // Préparer le document MongoDB.
+            $document = [
+                'annonce_id' => (int) $annonce['annonce_id'],
+                'titre' => $annonce['titre'],
+                'categorie' => $annonce['categorie'],
+                'ville' => $annonce['ville'],
+                'prix' => $annonce['prix'] !== null
+                    ? (float) $annonce['prix']
+                    : null,
+                'vendeur' => $annonce['vendeur'],
+                'date_validation' => new MongoDB\BSON\UTCDateTime(),
+                'statut' => 'Active'
+            ];
+
+            // Éviter les doublons avec annonce_id.
+            $collection->updateOne(
+                ['annonce_id' => (int) $id],
+                ['$set' => $document],
+                ['upsert' => true]
+            );
+        }
+
         echo json_encode([
             'success' => true,
             'message' => $action === 'approve'
-                ? 'Annonce acceptée.'
+                ? 'Annonce acceptée et enregistrée dans MongoDB.'
                 : 'Annonce refusée.',
             'statut' => $newStatus
         ], JSON_UNESCAPED_UNICODE);
