@@ -1,4 +1,3 @@
-
 <?php
 
 header('Content-Type: application/json; charset=utf-8');
@@ -161,3 +160,4 @@ try {
         'error' => 'Erreur du service de modération.'
     ], JSON_UNESCAPED_UNICODE);
 }
+?>
