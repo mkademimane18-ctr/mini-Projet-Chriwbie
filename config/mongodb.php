@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../vendor/autoload.php';
@@ -23,3 +22,4 @@ $database = $client->selectDatabase('quickannonces');
 $database->command(['ping' => 1]);
 
 $collection = $database->selectCollection('annonces_validees');
+?>
