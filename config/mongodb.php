@@ -103,7 +103,7 @@ try {
                     ? (float) $annonce['prix']
                     : null,
                 'vendeur' => $annonce['vendeur'],
-                'date_validation' => new MongoDB\BSON\UTCDateTime(),
+                'date_validation' => date('Y-m-d H:i:s'),
                 'statut' => 'Active'
             ];
 

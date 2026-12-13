@@ -2,6 +2,7 @@
     "require": {
         "cloudinary/cloudinary_php": "3.0",
         "vlucas/phpdotenv": "^5.7",
-        "mongodb/mongodb": "^2.5"
+        "mongodb/mongodb": "^2.5",
+        "ext-mongodb": "*"
     }
 }
