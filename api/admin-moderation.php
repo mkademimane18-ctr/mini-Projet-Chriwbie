@@ -151,7 +151,7 @@ try {
     ]);
 
 } catch (Throwable $e) {
-    error_log('Admin moderation API failed: ' . get_class($e));
+    error_log('Admin moderation API failed: ' . get_class($e) . ' - ' . $e->getMessage());
 
     http_response_code(500);
 
